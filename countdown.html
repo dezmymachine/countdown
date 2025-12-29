@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown 2026</title>
+    <style>
+        /* CSS Variables */
+        :root {
+            --bg-color: #0f0f0f;
+            --text-color: #e0e0e0;
+            --accent-color: #888;
+            --btn-hover: rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode {
+            --bg-color: #ffffff;
+            --text-color: #1a1a1a;
+            --accent-color: #555;
+            --btn-hover: rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease; 
+        }
+
+        /* Confetti Canvas Overlay */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allows clicking through the canvas */
+            z-index: 999;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 50%;
+            transition: background-color 0.3s, transform 0.2s;
+            line-height: 1;
+            z-index: 1000;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--btn-hover);
+            transform: scale(1.1);
+        }
+
+        /* Typography */
+        header {
+            margin-bottom: 3rem;
+            text-align: center;
+            z-index: 10;
+        }
+
+        h1 {
+            font-weight: 300;
+            letter-spacing: 0.5rem;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        .countdown-container {
+            display: flex;
+            gap: 3rem;
+            text-align: center;
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .number {
+            font-size: 5rem;
+            font-weight: 700;
+            line-height: 1;
+            font-variant-numeric: tabular-nums; 
+        }
+
+        .label {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2rem;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            .countdown-container {
+                gap: 1.5rem;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .number { font-size: 3rem; }
+            .label { font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <button class="theme-toggle" id="theme-toggle">☀</button>
+
+    <header>
+        <h1 id="headline">2026 Begins In</h1>
+    </header>
+
+    <div class="countdown-container" id="countdown-display">
+        <div class="time-unit">
+            <span class="number" id="days">00</span>
+            <span class="label">Days</span>
+        </div>
+        <div class="time-unit">
+            <span class="number" id="hours">00</span>
+            <span class="label">Hours</span>
+        </div>
+        <div class="time-unit">
+            <span class="number" id="minutes">00</span>
+            <span class="label">Minutes</span>
+        </div>
+        <div class="time-unit">
+            <span class="number" id="seconds">00</span>
+            <span class="label">Seconds</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Theme Logic ---
+        const toggleBtn = document.getElementById('theme-toggle');
+        const body = document.body;
+        const savedTheme = localStorage.getItem('theme');
+        
+        if (savedTheme === 'light') {
+            body.classList.add('light-mode');
+            toggleBtn.innerText = '☾';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            if (body.classList.contains('light-mode')) {
+                toggleBtn.innerText = '☾';
+                localStorage.setItem('theme', 'light');
+            } else {
+                toggleBtn.innerText = '☀';
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        // --- Countdown Logic ---
+        const daysEl = document.getElementById('days');
+        const hoursEl = document.getElementById('hours');
+        const minsEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        const headline = document.getElementById('headline');
+        const countdownContainer = document.getElementById('countdown-display');
+
+        const newYear = '1 Jan 2026 00:00:00';
+        let confettiRunning = false;
+
+        function countdown() {
+            const newYearDate = new Date(newYear);
+            const currentDate = new Date();
+            const totalSeconds = (newYearDate - currentDate) / 1000;
+
+            // Trigger celebration if date reached
+            if (totalSeconds < 0) {
+                headline.innerText = "Welcome to 2026";
+                headline.style.color = body.classList.contains('light-mode') ? '#000' : '#fff';
+                headline.style.transform = "scale(1.5)";
+                headline.style.transition = "all 0.5s ease";
+                
+                countdownContainer.style.display = 'none';
+                
+                if (!confettiRunning) {
+                    startConfetti();
+                    confettiRunning = true;
+                }
+                return;
+            }
+
+            const days = Math.floor(totalSeconds / 3600 / 24);
+            const hours = Math.floor(totalSeconds / 3600) % 24;
+            const mins = Math.floor(totalSeconds / 60) % 60;
+            const seconds = Math.floor(totalSeconds) % 60;
+
+            daysEl.innerText = formatTime(days);
+            hoursEl.innerText = formatTime(hours);
+            minsEl.innerText = formatTime(mins);
+            secondsEl.innerText = formatTime(seconds);
+        }
+
+        function formatTime(time) {
+            return time < 10 ? `0${time}` : time;
+        }
+
+        setInterval(countdown, 1000);
+        countdown();
+
+        // --- Confetti Engine (Canvas) ---
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+
+        // Resize canvas to full screen
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createParticle() {
+            const colors = ['#FFC700', '#FF0000', '#2E3192', '#41BBC7', '#73FF00', '#FF00F5'];
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height, // Start above screen
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 5 + 2,
+                speedY: Math.random() * 3 + 2,
+                speedX: Math.random() * 2 - 1,
+                rotation: Math.random() * 360,
+                rotationSpeed: Math.random() * 5 - 2.5
+            };
+        }
+
+        function startConfetti() {
+            // Create initial batch
+            for (let i = 0; i < 150; i++) {
+                particles.push(createParticle());
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach((p, index) => {
+                p.y += p.speedY;
+                p.x += Math.sin(p.y / 50) * 1.5 + p.speedX; // Wiggle effect
+                p.rotation += p.rotationSpeed;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+
+                // Reset particle if it falls off screen
+                if (p.y > canvas.height) {
+                    p.y = -10;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+
+            requestAnimationFrame(animateConfetti);
+        }
+    </script>
+</body>
+</html>
